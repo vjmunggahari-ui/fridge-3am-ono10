@@ -365,4 +365,14 @@ const png = Buffer.concat([
 ]);
 if (!existsSync("/output")) mkdirSync("/output", { recursive: true });
 writeFileSync("/output/entry.png", png);
-console.log(`wrote /output/entry.png ${png.length} bytes ${W}x${H}`);
+const { readFileSync } = await import("node:fs");
+const written = readFileSync("/output/entry.png");
+const signature = [137, 80, 78, 71, 13, 10, 26, 10];
+if (written.length > 1024 * 1024)
+  throw new Error(`entry.png is ${written.length} bytes, exceeding the 1 MiB limit`);
+if (written.length < 24 || signature.some((b, i) => written[i] !== b))
+  throw new Error("entry.png has an invalid PNG signature");
+if (written.toString("ascii", 12, 16) !== "IHDR" ||
+    written.readUInt32BE(16) !== 1024 || written.readUInt32BE(20) !== 1024)
+  throw new Error("entry.png IHDR is not 1024x1024");
+console.log(`wrote /output/entry.png ${written.length} bytes ${W}x${H}`);
